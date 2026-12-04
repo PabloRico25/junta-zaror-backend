@@ -62,12 +62,13 @@ El ejemplo de referencia es `Microservicios-Docker-Con-JWT`, que se vio en clase
 | Servicios que escuchan solo en `127.0.0.1` y claves en un `.env` | Nuestro: el ejemplo deja la clave del JWT escrita en el código |
 | Reglas de reserva, de pago, del QR usado y el historial de pagos con motivo | Nuestro: es la lógica del caso |
 | Scripts de PowerShell para encender y apagar | Nuestro: el ejemplo se enciende con Docker |
+| Registro, recuperación de clave (con código simulado, sin correo) y edición de perfil en `auth-service` | Nuestro: la rúbrica del EFT los pide y el ejemplo solo tiene login. Usa `@RequestHeader`, `Jwts.parser()` (leer el token), `ConcurrentHashMap`, `record` y `SecureRandom`, que no se vieron en clase; cada uno lleva un comentario `No visto en clase` en el código |
 
 Del ejemplo no se usaron Docker Compose, Liquibase, Swagger, HATEOAS, Actuator, Datafaker, `@Valid` ni los DTO de respuesta: el caso no los necesitaba. Hay `Dockerfile` para `api-gateway` y `auth-service`, copiados del ejemplo, que no se ejecutan.
 
 ## Endpoints
 
-Todos salen por `http://<equipo>:9090`. Las respuestas son JSON y llevan `Authorization: Bearer <token>`, salvo el login. El detalle de cada cuerpo, de cada regla y de cada mensaje de error está en [CONTRATO_API.md](CONTRATO_API.md), el acuerdo entre la app y el backend.
+Todos salen por `http://<equipo>:9090`. Las respuestas son JSON y llevan `Authorization: Bearer <token>`, salvo el login, el registro y la recuperación de clave. El detalle de cada cuerpo, de cada regla y de cada mensaje de error está en [CONTRATO_API.md](CONTRATO_API.md), el acuerdo entre la app y el backend.
 
 ### auth-service
 
@@ -75,12 +76,16 @@ Todos salen por `http://<equipo>:9090`. Las respuestas son JSON y llevan `Author
 |---|---|---|
 | `POST /auth/login` | Cualquiera | Entra con correo y clave. Responde `{ token, usuario }`. Con `"dispositivo": "PUERTA"` solo entra la directiva y el token dura 7 días |
 | `GET /usuarios` | Cualquier sesión | Lista de usuarios con nombre, rol y cargo. Sin la clave y sin el correo (va vacío): un vecino no necesita el correo de los demás |
+| `POST /auth/registro` | Cualquiera | Crea una cuenta de vecino con nombre, correo y clave. Responde `{ token, usuario }`, con la sesión ya abierta. 409 si el correo ya existe |
+| `POST /auth/recuperar` | Cualquiera | Pide un código de 6 dígitos para cambiar la clave. Sin servidor de correo, en modo demostración (`recuperacion.devolver-codigo=true`, el valor por defecto) el código viene en la respuesta. Límites de la simulación: en ese modo el código solo viene si el correo tiene cuenta, así que se nota qué correos existen, y no hay tope de intentos durante los 10 minutos que dura el código. En un sistema real el código iría por correo y se limitarían los intentos |
+| `POST /auth/restablecer` | Cualquiera | Cambia la clave con el correo, el código y la clave nueva. El código sirve una sola vez y vence a los 10 minutos |
+| `PUT /usuarios/yo` | Cualquier sesión | Edita el nombre y el correo de la persona con la sesión abierta. Responde `{ token, usuario }` con un token nuevo |
 
 ### reserva-service
 
 | Método y ruta | Quién | Qué hace |
 |---|---|---|
-| `GET /dependencias` | Cualquiera, **sin token** | Las dos salas. Es la única ruta pública además del login: un aparato que va a ser la puerta las necesita antes de que alguien inicie sesión en él |
+| `GET /dependencias` | Cualquiera, **sin token** | Las dos salas. Es la única ruta pública además del login, el registro y la recuperación de clave: un aparato que va a ser la puerta las necesita antes de que alguien inicie sesión en él |
 | `GET /reservas` | Cualquier sesión | El vecino recibe las suyas y la directiva todas. Filtro opcional `?estado=` |
 | `GET /reservas/{id}` | Dueño o directiva | Una reserva |
 | `POST /reservas` | Vecino | Crea una reserva pendiente. Valida fecha, horas y choque con una reserva confirmada |

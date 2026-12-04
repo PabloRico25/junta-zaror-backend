@@ -10,7 +10,7 @@ Escrito el 2026-11-06 a partir del código de `AppJuntaVecinos` en la rama `parc
 | Formato | JSON. Los nombres de los campos son los mismos de los modelos de la app (`horaInicio`, `gestionadaPorId`…), para que Gson los lea sin anotaciones. |
 | Fechas y horas | Fecha `"2026-11-20"` (año-mes-día), hora `"18:00"`. La app las muestra en día-mes-año; el servidor nunca. Zona `America/Santiago`. |
 | Identificadores | Enteros (`Int` en la app, `Long` en Java: caben los dos). |
-| Sesión | `Authorization: Bearer <token>` en todas las rutas salvo `POST /auth/login`. |
+| Sesión | `Authorization: Bearer <token>` en todas las rutas salvo `POST /auth/login`, `/auth/registro`, `/auth/recuperar` y `/auth/restablecer`. |
 | Roles | `rol` es `VECINO` o `DIRECTIVA`. Dentro de la directiva, `cargo` es `SECRETARIA`, `TESORERIA` o `PRESIDENCIA` (vacío para el vecino). |
 | Respuestas de error | Cuerpo igual al del ejemplo del docente: `{ "timestamp", "status", "error", "message", "path" }`. El `message` es el texto que la app muestra tal cual. |
 | Datos ficticios | Todos. Las claves de prueba son `1234`. |
@@ -51,10 +51,15 @@ Bloque       { horaInicio, horaFin, estado, vecinoId }                (vecinoId 
 |---|---|---|---|
 | `POST /auth/login` | Cualquiera | `{ "correo", "clave", "dispositivo" }` (`dispositivo` es opcional) | 200 `{ "token", "usuario": Usuario }`. 401 con `"Correo o clave incorrectos"`. Con `"dispositivo": "PUERTA"` solo entra la directiva (403 `Solo la directiva puede activar la puerta`) y el token dura 7 días |
 | `GET /usuarios` | Cualquier sesión | | 200 lista de `Usuario`, con `correo` vacío (`""`) |
+| `POST /auth/registro` | Cualquiera | `{ "nombre", "correo", "clave" }` | 200 `{ "token", "usuario": Usuario }` con `rol` `VECINO` (la directiva no se crea desde la app). 400 por campo inválido (`Escribe tu nombre`, `El nombre debe tener al menos 3 caracteres`, `Escribe un correo válido`, `La clave debe tener al menos 4 caracteres`). 409 `Ese correo ya tiene una cuenta` |
+| `POST /auth/recuperar` | Cualquiera | `{ "correo" }` | 200 `{ "mensaje", "codigo" }`. El `mensaje` es el mismo exista o no el correo. `codigo` (6 dígitos, vale 10 minutos) solo viene en modo demostración (`recuperacion.devolver-codigo=true`) y solo si el correo tiene cuenta; sin ese modo, iría por correo |
+| `POST /auth/restablecer` | Cualquiera | `{ "correo", "codigo", "claveNueva" }` | 200 sin cuerpo: la clave quedó cambiada y el código ya no sirve. 400 `El código no es válido o ya venció`, `Escribe el código` o la regla de la clave |
+| `PUT /usuarios/yo` | Cualquier sesión | `{ "nombre", "correo" }` | 200 `{ "token", "usuario": Usuario }` con un token nuevo (nombre y correo viajan dentro del token). La persona sale del token, no del cuerpo; el rol y el cargo no se cambian. 400 por campo inválido, 409 `Ese correo ya lo usa otra cuenta` |
 
 - El token (JWT) lleva `sub` (id), `rol`, `cargo` y `nombre`, y vence a las 12 horas (7 días el de la puerta, porque el aparato queda activo sin que nadie lo toque).
 - La clave se guarda con hash SHA-256 en el servidor (el docente aceptó cualquier hash; el ejemplo usa SHA-1 y aquí se sube a SHA-256, igual que la app). La app deja de calcular el hash: envía la clave tal cual por la red local de desarrollo. En producción iría sobre HTTPS; aquí se documenta como limitación.
 - La validación de la app se mantiene (correo con formato, clave de al menos 4 caracteres) y el servidor la repite.
+- **Recuperación de clave simulada.** No hay servidor de correo: `/auth/recuperar` guarda un código en memoria (se pierde si el servicio se reinicia) y, en modo demostración, lo devuelve en la respuesta para que la app lo muestre. Es una decisión de alcance documentada; con correo real, `recuperacion.devolver-codigo` pasaría a `false` y el código se enviaría al correo.
 
 ## 4. reserva-service
 
