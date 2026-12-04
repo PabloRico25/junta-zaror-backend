@@ -36,4 +36,22 @@ public class JwtService {
                 .signWith(key, Jwts.SIG.HS256)
                 .compact();
     }
+
+    // No visto en clase: Jwts.parser() lee y comprueba la firma de un token (en clase solo se vio generarlo).
+    // Lee el id de la persona desde el token que viene en el encabezado "Authorization: Bearer ...".
+    // Devuelve null si falta, está vencido o fue alterado.
+    public Long idDelEncabezado(String encabezado) {
+        if (encabezado == null || !encabezado.startsWith("Bearer ")) {
+            return null;
+        }
+        try {
+            String subject = Jwts.parser().verifyWith(key).build()
+                    .parseSignedClaims(encabezado.substring(7))
+                    .getPayload()
+                    .getSubject();
+            return Long.valueOf(subject);
+        } catch (Exception e) {
+            return null;
+        }
+    }
 }
