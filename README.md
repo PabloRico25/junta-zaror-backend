@@ -5,7 +5,7 @@ Backend de microservicios de la app [AppJuntaVecinos](https://github.com/PabloRi
 | | |
 |---|---|
 | Asignatura | DSY1105 Desarrollo de Aplicaciones Móviles, Duoc UC |
-| Evaluación | Parcial 4 (encargo) y Parcial 5 (defensa) |
+| Evaluación | Examen Final Transversal (EFT). Continúa el Parcial 4 (encargo) y el Parcial 5 (defensa) |
 | Integrantes | Pablo Alexander Rico Rodríguez, William Martín Rodríguez Troncoso |
 | Pila | Java 21, Spring Boot 4.0.5 (el gateway, 3.3.5, como en el ejemplo del docente), Spring Cloud Gateway, Spring Security, JPA con MySQL, JWT |
 
@@ -175,14 +175,14 @@ La app se compila con esa dirección en `urlServidor`: ver el [README de la app]
 
 ## Pruebas
 
-87 pruebas automáticas: 45 en `reserva-service`, 41 en `pago-service` y 1 en `auth-service`. En los dos primeros hay pruebas del servicio (Mockito) y del controlador (`MockMvc`, con un `Jwt` de prueba). Cubren las reglas de negocio, los permisos por cargo, los códigos de error, el control del QR repetido, la llamada de `pago-service` a `reserva-service`, la edición y eliminación de pagos con motivo y el historial.
+97 pruebas automáticas: 46 en `reserva-service`, 41 en `pago-service` y 10 en `auth-service`. En `reserva-service` y `pago-service` hay pruebas del servicio (Mockito) y del controlador (`MockMvc`, con un `Jwt` de prueba). Cubren las reglas de negocio, los permisos por cargo, los códigos de error, el control del QR repetido, la llamada de `pago-service` a `reserva-service`, la edición y eliminación de pagos con motivo y el historial.
 
 ```
 cd reserva-service
 .\mvnw.cmd test
 ```
 
-`auth-service` solo tiene la prueba de arranque de la plantilla, y `api-gateway` ninguna: se probaron a mano con Postman y con la app.
+`auth-service` tiene la prueba de arranque de la plantilla y 9 pruebas del servicio (Mockito, en `UsuarioServiceTest`): el registro y sus rechazos, la edición del perfil con y sin sesión, el correo de otra persona, y la recuperación y el cambio de clave con código correcto, incorrecto o de un correo sin cuenta. `api-gateway` no tiene pruebas: se probó a mano con Postman y con la app.
 
 ## Alcance y limitaciones
 
