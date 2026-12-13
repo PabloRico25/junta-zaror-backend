@@ -151,7 +151,7 @@ class UsuarioServiceTest {
     }
 
     @Test
-    void recuperarConCorreoDesconocidoNoRevelaNada() {
+    void recuperarConCorreoDesconocidoNoEntregaCodigo() {
         when(usuarioRepository.findByCorreo("nadie@zaror.test")).thenReturn(null);
         RecuperarRequest pedido = new RecuperarRequest();
         pedido.setCorreo("nadie@zaror.test");
